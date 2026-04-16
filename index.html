@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Billetera Guaraní Pro - Reporte Inteligente</title>
+    <title>Billetera Guaraní - Persistente</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
@@ -33,7 +33,7 @@
                 </div>
             </div>
             <div class="text-center bg-white/10 py-3 rounded-3xl border border-white/20">
-                <p class="text-[9px] uppercase font-bold opacity-80 mb-1 text-indigo-100">Disponible Total</p>
+                <p class="text-[9px] uppercase font-bold opacity-80 mb-1 text-indigo-100">Disponible Real</p>
                 <h1 class="text-3xl font-bold" id="count-diff">0 Gs.</h1>
             </div>
         </header>
@@ -47,14 +47,14 @@
         <div class="p-5 flex-grow overflow-y-auto">
             
             <section id="v-diario" class="space-y-4">
-                <div class="bg-slate-800 p-4 rounded-2xl text-white">
+                <div class="bg-slate-800 p-4 rounded-2xl text-white shadow-inner">
                     <div class="flex justify-between items-center mb-2">
-                        <h3 class="text-[10px] font-bold uppercase opacity-70 tracking-widest">Límite Mensual</h3>
-                        <span id="limit-display" class="text-xs font-bold text-indigo-300">No fijado</span>
+                        <h3 class="text-[10px] font-bold uppercase opacity-70 tracking-widest text-indigo-300">Presupuesto del Mes</h3>
+                        <span id="limit-display" class="text-xs font-bold">No fijado</span>
                     </div>
                     <div class="flex gap-2">
-                        <input type="number" id="limit-input" placeholder="Gs." class="flex-grow p-2 rounded-xl text-slate-900 font-bold outline-none text-sm">
-                        <button onclick="setLimit()" class="bg-indigo-500 px-4 rounded-xl text-[10px] font-bold uppercase">Fijar</button>
+                        <input type="number" id="limit-input" placeholder="Monto Gs." class="flex-grow p-2 rounded-xl text-slate-900 font-bold outline-none text-sm">
+                        <button onclick="setLimit()" class="bg-indigo-500 px-4 rounded-xl text-[10px] font-bold uppercase hover:bg-indigo-400">Fijar</button>
                     </div>
                 </div>
 
@@ -64,7 +64,7 @@
                         <select id="d-tag-select" class="flex-grow p-4 rounded-2xl outline-none bg-white font-semibold text-gray-700 border"></select>
                         <button onclick="promptNewTag('tags')" class="bg-indigo-600 text-white px-5 rounded-2xl font-bold text-2xl shadow-md">+</button>
                     </div>
-                    <button id="btn-is-fixed" onclick="toggleFixed()" class="w-full mb-3 border-2 border-indigo-200 py-2 rounded-xl text-[10px] font-bold uppercase transition-all tracking-tighter">¿Es un Gasto Fijo?</button>
+                    <button id="btn-is-fixed" onclick="toggleFixed()" class="w-full mb-3 border-2 border-indigo-200 py-2 rounded-xl text-[10px] font-bold uppercase transition-all">¿Es un Gasto Fijo?</button>
                     <button onclick="addEntry('daily')" class="w-full bg-indigo-600 text-white font-bold py-4 rounded-2xl shadow-md uppercase text-xs tracking-widest">Registrar Gasto</button>
                 </div>
                 <div id="daily-list" class="space-y-2 pb-5"></div>
@@ -89,13 +89,13 @@
 
                 <div class="grid grid-cols-1 gap-4">
                     <div class="bg-white p-5 rounded-3xl border shadow-sm flex flex-col items-center">
-                        <h4 class="text-[9px] font-bold text-gray-400 uppercase mb-4 tracking-widest text-center">Uso del Límite de Gastos</h4>
+                        <h4 class="text-[9px] font-bold text-gray-400 uppercase mb-4 tracking-widest text-center">Consumo de Presupuesto</h4>
                         <div class="chart-container">
                             <canvas id="limitChart"></canvas>
                             <div class="chart-percentage text-xl" id="center-perc">0%</div>
                         </div>
                         <div class="mt-4 text-center">
-                            <p class="text-[9px] uppercase font-bold text-gray-400">Disponible del límite:</p>
+                            <p class="text-[9px] uppercase font-bold text-gray-400">Disponible del Límite:</p>
                             <p id="remaining-limit-val" class="text-sm font-bold text-indigo-600">0 Gs.</p>
                         </div>
                     </div>
@@ -111,7 +111,7 @@
                 </div>
 
                 <div class="space-y-2">
-                    <h4 class="text-[9px] font-bold text-gray-400 uppercase mb-2 tracking-widest px-1">Gastos por Categoría (Mayor a Menor)</h4>
+                    <h4 class="text-[9px] font-bold text-gray-400 uppercase mb-2 tracking-widest px-1">Distribución de Gastos</h4>
                     <div id="report-by-tags" class="space-y-3"></div>
                 </div>
             </section>
@@ -119,17 +119,23 @@
     </div>
 
     <script>
-        let state = {
-            daily: [],
-            incomes: [],
+        // CARGAR DATOS AL INICIAR
+        let savedState = JSON.parse(localStorage.getItem('billeteraData'));
+        
+        let state = savedState || {
+            daily: [], incomes: [],
             tags: ["Comida", "Pasaje", "Ocio", "Alquiler"],
             incTags: ["Sueldo", "Extra"],
-            limit: null,
-            isFixedMode: false,
+            limit: null, isFixedMode: false,
             charts: { limit: null, fixed: null }
         };
 
         const formatPYG = (val) => new Intl.NumberFormat('es-PY').format(Math.round(val)) + " Gs.";
+
+        // GUARDAR DATOS AUTOMÁTICAMENTE
+        function saveData() {
+            localStorage.setItem('billeteraData', JSON.stringify(state));
+        }
 
         function showView(view) {
             document.querySelectorAll('section').forEach(s => s.classList.add('hidden'));
@@ -149,11 +155,12 @@
         }
 
         function promptNewTag(target) {
-            const name = prompt("Nombre de la categoría:");
+            const name = prompt("Nombre de categoría:");
             if (name && name.trim() !== "") {
                 const cleanName = name.trim();
                 if(!state[target].includes(cleanName)) {
                     state[target].push(cleanName);
+                    saveData();
                     render();
                 }
             }
@@ -163,6 +170,7 @@
             const val = document.getElementById('limit-input').value;
             state.limit = val ? Math.round(parseFloat(val)) : null;
             document.getElementById('limit-display').innerText = state.limit ? formatPYG(state.limit) : "No fijado";
+            saveData();
             render();
         }
 
@@ -180,12 +188,14 @@
             });
             amtInput.value = '';
             if(state.isFixedMode) toggleFixed();
+            saveData();
             render();
         }
 
         function deleteEntry(type, id) {
             if(confirm('¿Borrar registro?')) {
                 state[type] = state[type].filter(item => item.id !== id);
+                saveData();
                 render();
             }
         }
@@ -195,6 +205,7 @@
             const newAmt = prompt("Monto Gs.:", item.amt);
             if(newAmt !== null && !isNaN(newAmt) && newAmt >= 0) {
                 item.amt = Math.round(parseFloat(newAmt));
+                saveData();
                 render();
             }
         }
@@ -204,36 +215,33 @@
             const totalInc = state.incomes.reduce((a, b) => a + b.amt, 0) || 1;
             const totalFixed = state.daily.filter(i => i.isFixed).reduce((a, b) => a + b.amt, 0);
 
-            // Reporte Límite
             const centerPerc = document.getElementById('center-perc');
             const remainingTxt = document.getElementById('remaining-limit-val');
-            if (state.limit) {
-                const usage = ((totalExp / state.limit) * 100).toFixed(0);
+            
+            if (state.limit && state.limit > 0) {
+                const usageRatio = (totalExp / state.limit);
+                const usagePerc = (usageRatio * 100).toFixed(0);
                 const remaining = state.limit - totalExp;
-                centerPerc.innerText = usage + "%";
-                remainingTxt.innerText = remaining >= 0 ? formatPYG(remaining) : "Excedido por " + formatPYG(Math.abs(remaining));
+                centerPerc.innerText = usagePerc + "%";
+                remainingTxt.innerText = remaining >= 0 ? formatPYG(remaining) : "Déficit: " + formatPYG(Math.abs(remaining));
                 remainingTxt.style.color = remaining >= 0 ? "#4f46e5" : "#ef4444";
                 document.getElementById('limit-alert-box').classList.remove('hidden');
-                document.getElementById('limit-alert-box').className = totalExp > state.limit ? "p-4 rounded-2xl border-red-500 bg-red-50 text-red-600 limit-warning font-bold text-xs uppercase" : "p-4 rounded-2xl border-indigo-200 bg-indigo-50 text-indigo-600 font-bold text-xs uppercase";
-                document.getElementById('limit-alert-msg').innerText = totalExp > state.limit ? "⚠️ Límite superado" : "✅ Presupuesto bajo control";
+                document.getElementById('limit-alert-box').className = totalExp > state.limit ? "p-4 rounded-2xl border-red-500 bg-red-50 text-red-600 limit-warning font-bold text-xs uppercase" : "p-4 rounded-2xl border-emerald-200 bg-emerald-50 text-emerald-600 font-bold text-xs uppercase";
+                document.getElementById('limit-alert-msg').innerText = totalExp > state.limit ? "⚠️ Excediste presupuesto" : "✅ Presupuesto OK";
                 updateChart('limitChart', totalExp, state.limit, 'limit');
             } else {
                 centerPerc.innerText = "N/A";
-                remainingTxt.innerText = "Límite no fijado";
+                remainingTxt.innerText = "Sin límite";
                 updateChart('limitChart', 0, 100, 'limit');
             }
 
-            // Reporte Fijos
-            const fixedPerc = ((totalFixed / totalInc) * 100).toFixed(1);
-            document.getElementById('fixed-perc').innerText = fixedPerc + "%";
+            const fixedPercVal = ((totalFixed / totalInc) * 100).toFixed(1);
+            document.getElementById('fixed-perc').innerText = fixedPercVal + "%";
             document.getElementById('sum-fixed').innerText = formatPYG(totalFixed);
             updateChart('fixedChart', totalFixed, totalInc, 'fixed', '#4f46e5');
 
-            // --- Lógica de Ordenamiento Mayor a Menor ---
             const groupTags = {};
             state.daily.forEach(i => groupTags[i.tag] = (groupTags[i.tag] || 0) + i.amt);
-            
-            // Convertimos a array y ordenamos por el monto (amt)
             const sortedTags = Object.entries(groupTags).sort((a, b) => b[1] - a[1]);
 
             document.getElementById('report-by-tags').innerHTML = sortedTags.map(([tag, amt]) => {
@@ -265,6 +273,8 @@
         function render() {
             document.getElementById('d-tag-select').innerHTML = state.tags.map(t => `<option value="${t}">${t}</option>`).join('');
             document.getElementById('inc-tag-select').innerHTML = state.incTags.map(t => `<option value="${t}">${t}</option>`).join('');
+            if(state.limit) document.getElementById('limit-display').innerText = formatPYG(state.limit);
+            
             const totalInc = state.incomes.reduce((a, b) => a + b.amt, 0);
             const totalExp = state.daily.reduce((a, b) => a + b.amt, 0);
             document.getElementById('count-inc').innerText = formatPYG(totalInc);
@@ -285,8 +295,8 @@
                             ${type === 'daily' ? '-' : '+'}${formatPYG(item.amt)}
                         </span>
                         <div class="flex gap-2">
-                            <button onclick="editEntry('${type}', ${item.id})" class="text-blue-400 text-lg">✎</button>
-                            <button onclick="deleteEntry('${type}', ${item.id})" class="text-gray-300 text-lg">✕</button>
+                            <button onclick="editEntry('${type}', ${item.id})" class="text-blue-400">✎</button>
+                            <button onclick="deleteEntry('${type}', ${item.id})" class="text-gray-300">✕</button>
                         </div>
                     </div>
                 </div>`).join('');
